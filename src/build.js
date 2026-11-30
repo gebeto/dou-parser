@@ -1,8 +1,8 @@
 const fs = require("fs");
 const path = require("path");
 
-const DIST = path.join(__dirname, "dist");
-const JOBS = path.join(__dirname, "jobs.json");
+const DIST = path.join(__dirname, "..", "dist");
+const JOBS = path.join(__dirname, "..", "jobs.json");
 
 if (!fs.existsSync(JOBS)) {
   console.error("jobs.json not found, run `npm start` first");
