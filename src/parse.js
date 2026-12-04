@@ -1,8 +1,20 @@
 const fs = require("fs");
 const cheerio = require("cheerio");
 
-const BASE_URL = "https://deftech.dou.ua/jobs/";
-const XHR_URL = "https://deftech.dou.ua/jobs/xhr-load/?";
+const resources = [
+  {
+    name: 'deftech',
+    baseUrl: "https://deftech.dou.ua/jobs",
+    xhrUrl: "https://deftech.dou.ua/jobs/xhr-load/?",
+  },
+  {
+    name: 'React + Python',
+    baseUrl: "https://jobs.dou.ua/vacancies/?search=react%20python&descr=1",
+    xhrUrl: "https://jobs.dou.ua/vacancies/xhr-load/?search=react%20python&descr=1",
+  },
+];
+const resource =  resources[0]
+
 const OUTPUT = "jobs.json";
 const USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
@@ -32,8 +44,8 @@ function parseList(html) {
 }
 
 async function main() {
-  const res = await fetch(BASE_URL, { headers: { "User-Agent": USER_AGENT } });
-  if (!res.ok) throw new Error(`GET ${BASE_URL} failed: ${res.status}`);
+  const res = await fetch(resource.baseUrl, { headers: { "User-Agent": USER_AGENT } });
+  if (!res.ok) throw new Error(`GET ${resource.baseUrl} failed: ${res.status}`);
   const html = await res.text();
 
   const cookie = res.headers
@@ -56,18 +68,18 @@ async function main() {
 
   // Emulates clicking "Більше вакансій"
   while (true) {
-    const r = await fetch(XHR_URL, {
+    const r = await fetch(resource.xhrUrl, {
       method: "POST",
       headers: {
         "User-Agent": USER_AGENT,
         "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
         "X-Requested-With": "XMLHttpRequest",
-        Referer: BASE_URL,
+        Referer: resource.baseUrl,
         Cookie: cookie,
       },
       body: new URLSearchParams({ csrfmiddlewaretoken: csrfToken, count }),
     });
-    if (!r.ok) throw new Error(`POST ${XHR_URL} failed: ${r.status}`);
+    if (!r.ok) throw new Error(`POST ${resource.xhrUrl} failed: ${r.status}`);
     const d = await r.json();
     if (d.error || !d.num) break;
 
