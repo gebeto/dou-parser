@@ -14,6 +14,13 @@ fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST);
 fs.copyFileSync(path.join(__dirname, "ui.html"), path.join(DIST, "index.html"));
 
+const STACKS = path.join(__dirname, "..", "stack_filters.json");
+if (fs.existsSync(STACKS)) {
+  fs.copyFileSync(STACKS, path.join(DIST, "stack_filters.json"));
+} else {
+  console.warn("stack_filters.json not found, stack filter disabled");
+}
+
 let jobs = JSON.parse(fs.readFileSync(JOBS, "utf8"));
 if (fs.existsSync(TAGS_FILE)) {
   jobs = rankJobs(jobs, loadTags());

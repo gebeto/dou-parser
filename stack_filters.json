@@ -1,0 +1,57 @@
+[
+  {
+    "id": "python",
+    "label": "Python",
+    "keywords": ["python"],
+    "libs": [
+      { "id": "django", "label": "Django", "keywords": ["django"] },
+      { "id": "fastapi", "label": "FastAPI", "keywords": ["fastapi"] },
+      { "id": "flask", "label": "Flask", "keywords": ["flask"] },
+      { "id": "pandas", "label": "pandas", "keywords": ["pandas"] },
+      { "id": "numpy", "label": "NumPy", "keywords": ["numpy"] },
+      { "id": "pytorch", "label": "PyTorch", "keywords": ["pytorch", "torch"] },
+      { "id": "tensorflow", "label": "TensorFlow", "keywords": ["tensorflow"] },
+      { "id": "opencv", "label": "OpenCV", "keywords": ["opencv"] },
+      { "id": "sqlalchemy", "label": "SQLAlchemy", "keywords": ["sqlalchemy"] },
+      { "id": "celery", "label": "Celery", "keywords": ["celery"] }
+    ]
+  },
+  {
+    "id": "react",
+    "label": "React",
+    "keywords": ["react", "react.js", "reactjs"],
+    "libs": [
+      { "id": "nextjs", "label": "Next.js", "keywords": ["next.js", "nextjs"] },
+      { "id": "redux", "label": "Redux", "keywords": ["redux"] },
+      { "id": "react-native", "label": "React Native", "keywords": ["react native"] },
+      { "id": "react-query", "label": "React Query", "keywords": ["react query", "tanstack"] },
+      { "id": "tailwind", "label": "Tailwind", "keywords": ["tailwind", "tailwindcss"] },
+      { "id": "mui", "label": "MUI", "keywords": ["mui", "material ui"] }
+    ]
+  },
+  {
+    "id": "typescript",
+    "label": "TypeScript",
+    "keywords": ["typescript", "ts"],
+    "libs": [
+      { "id": "nestjs", "label": "NestJS", "keywords": ["nestjs", "nest.js"] },
+      { "id": "angular", "label": "Angular", "keywords": ["angular"] },
+      { "id": "prisma", "label": "Prisma", "keywords": ["prisma"] },
+      { "id": "zod", "label": "Zod", "keywords": ["zod"] },
+      { "id": "typeorm", "label": "TypeORM", "keywords": ["typeorm"] }
+    ]
+  },
+  {
+    "id": "javascript",
+    "label": "JavaScript",
+    "keywords": ["javascript", "js", "ecmascript"],
+    "libs": [
+      { "id": "nodejs", "label": "Node.js", "keywords": ["node.js", "nodejs", "node"] },
+      { "id": "express", "label": "Express", "keywords": ["express.js", "expressjs", "express"] },
+      { "id": "vue", "label": "Vue", "keywords": ["vue", "vue.js", "vuejs"] },
+      { "id": "jquery", "label": "jQuery", "keywords": ["jquery"] },
+      { "id": "webpack", "label": "Webpack", "keywords": ["webpack"] },
+      { "id": "vite", "label": "Vite", "keywords": ["vite"] }
+    ]
+  }
+]

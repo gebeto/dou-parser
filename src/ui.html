@@ -234,6 +234,21 @@
       box-shadow: inset 0 -2px 0 var(--accent);
     }
     .chip[aria-pressed="true"] b { color: var(--accent-ink); }
+    .chip[aria-pressed="mixed"] { border-color: var(--accent); color: var(--accent-ink); }
+    .tech[hidden] { display: none; }
+    .tech .sub-row {
+      flex-basis: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding-left: 12px;
+      border-left: 2px solid var(--hair);
+    }
+    .tech .sub-row .label { min-width: 84px; }
+    .chip.sub { height: 20px; font-size: 11px; }
+    .chip.zero { opacity: 0.5; }
+    .chip.clear { color: var(--muted); }
 
     /* Jobs list */
     .jobs { flex: 1; display: flex; flex-direction: column; border-bottom: 1px solid var(--border); }
@@ -342,6 +357,10 @@
     <div class="wrap" id="filters"><span class="label">Location</span></div>
   </section>
 
+  <section class="filters tech" id="tech-section" hidden>
+    <div class="wrap" id="tech"></div>
+  </section>
+
   <main class="jobs">
     <div class="wrap"><ul id="list"></ul></div>
   </main>
@@ -363,6 +382,32 @@
     let jobs = [];
     let locations = []; // top cities, index 1..5 maps to keys 1..5
     let loc = "";
+    const $tech = $("tech");
+    let stacks = []; // from stack_filters.json, keywords compiled to regexes
+    let selected = new Set(); // "python" = language itself, "python/django" = library
+    let openStack = ""; // last-clicked parent, keeps its sub-row visible
+    let stackCounts = new Map(); // key -> number of jobs
+
+    // Same boundary rule as src/rank.js: keyword must not be glued to letters/digits.
+    const kwRe = (kw) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(kw)}(?![\\p{L}\\p{N}])`, "iu");
+    const stackKeys = (s) => [s.id, ...s.libs.map((l) => l.key)];
+
+    function compileStacks(raw) {
+      return raw.map((s) => ({
+        ...s,
+        res: (s.keywords || []).map(kwRe),
+        libs: (s.libs || []).map((l) => ({ ...l, key: `${s.id}/${l.id}`, res: (l.keywords || []).map(kwRe) })),
+      }));
+    }
+
+    function matchTech(text) {
+      const keys = new Set();
+      for (const s of stacks) {
+        if (s.res.some((re) => re.test(text))) keys.add(s.id);
+        for (const l of s.libs) if (l.res.some((re) => re.test(text))) keys.add(l.key);
+      }
+      return keys;
+    }
 
     const escapeHtml = (s) =>
       String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -397,6 +442,52 @@
           .join("");
     }
 
+    function renderStack() {
+      if (!stacks.length) return;
+      // data-group = parent chip (toggles language + all libs), data-key = single keyword chip
+      const chip = (attr, key, label, n, pressed, cls = "") =>
+        `<button class="kbd chip ${cls}${n ? "" : " zero"}" ${attr}="${escapeHtml(key)}" aria-pressed="${pressed}">
+          ${escapeHtml(label)} <span>${fmt(n)}</span>
+        </button>`;
+      const parents = stacks.map((s) => {
+        const keys = stackKeys(s);
+        const on = keys.filter((k) => selected.has(k)).length;
+        const pressed = on === keys.length ? "true" : on ? "mixed" : "false";
+        return chip("data-group", s.id, s.label, stackCounts.get(`*${s.id}`) || 0, pressed);
+      });
+      const subRows = stacks
+        .filter((s) => s.id === openStack || stackKeys(s).some((k) => selected.has(k)))
+        .map(
+          (s) =>
+            `<div class="sub-row"><span class="label">${escapeHtml(s.label)}</span>` +
+            chip("data-key", s.id, `${s.label} only`, stackCounts.get(s.id) || 0, selected.has(s.id), "sub") +
+            s.libs
+              .map((l) => chip("data-key", l.key, l.label, stackCounts.get(l.key) || 0, selected.has(l.key), "sub"))
+              .join("") +
+            `</div>`
+        );
+      $tech.innerHTML =
+        `<span class="label">Stack</span>` +
+        parents.join("") +
+        (selected.size ? `<button class="kbd chip clear" data-clear>× clear</button>` : "") +
+        subRows.join("");
+    }
+
+    function toggleGroup(id) {
+      const s = stacks.find((x) => x.id === id);
+      if (!s) return;
+      const keys = stackKeys(s);
+      const all = keys.every((k) => selected.has(k));
+      keys.forEach((k) => (all ? selected.delete(k) : selected.add(k)));
+      openStack = all ? "" : id;
+      render();
+    }
+
+    function toggleKey(key) {
+      selected.has(key) ? selected.delete(key) : selected.add(key);
+      render();
+    }
+
     function renderTerm() {
       const top = countBy(jobs.map((j) => j.company)).slice(0, 8);
       const max = top[0]?.[1] || 1;
@@ -416,8 +507,15 @@
     function render() {
       const query = $q.value.trim();
       const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+      const activeStacks = stacks
+        .map((s) => stackKeys(s).filter((k) => selected.has(k)))
+        .filter((keys) => keys.length);
       const found = jobs.filter(
-        (j) => (!loc || j._locs.includes(loc)) && terms.every((t) => j._hay.includes(t))
+        (j) =>
+          (!loc || j._locs.includes(loc)) &&
+          // AND across stacks, OR within a stack (Python ∧ React; Python = python ∨ django ∨ …)
+          activeStacks.every((keys) => keys.some((k) => j._tech.has(k))) &&
+          terms.every((t) => j._hay.includes(t))
       );
 
       $count.textContent = `${fmt(found.length)} of ${fmt(jobs.length)}`;
@@ -442,10 +540,12 @@
         : `<li class="empty">No jobs match</li>`;
 
       $filters.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", c.dataset.loc === loc));
+      renderStack();
 
       const params = new URLSearchParams();
       if (query) params.set("q", query);
       if (loc) params.set("loc", loc);
+      if (selected.size) params.set("stack", [...selected].join(","));
       const hash = params.toString();
       history.replaceState(null, "", hash ? `#${hash}` : location.pathname);
     }
@@ -469,6 +569,17 @@
     $filters.addEventListener("click", (e) => {
       const chip = e.target.closest(".chip");
       if (chip) setLoc(chip.dataset.loc);
+    });
+    $tech.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.group) toggleGroup(b.dataset.group);
+      else if (b.dataset.key) toggleKey(b.dataset.key);
+      else if ("clear" in b.dataset) {
+        selected.clear();
+        openStack = "";
+        render();
+      }
     });
     $term.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-company]");
@@ -501,7 +612,13 @@
     $q.value = initial.get("q") || "";
     loc = initial.get("loc") || "";
 
-    fetch("jobs.json")
+    // Optional: if the config is missing or broken, the Stack row just stays hidden.
+    const stacksReady = fetch("stack_filters.json")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((raw) => (Array.isArray(raw) ? compileStacks(raw) : []))
+      .catch(() => []);
+
+    const jobsReady = fetch("jobs.json")
       .then((r) => {
         if (!r.ok) throw new Error(r.status);
         const modified = r.headers.get("Last-Modified");
@@ -510,13 +627,28 @@
           if (!isNaN(d)) $("s-updated").textContent = d.toLocaleDateString("uk-UA", { day: "numeric", month: "short" });
         }
         return r.json();
-      })
-      .then((data) => {
+      });
+
+    Promise.all([jobsReady, stacksReady])
+      .then(([data, loadedStacks]) => {
+        stacks = loadedStacks;
         jobs = data.map((j) => ({
           ...j,
           _locs: splitLoc(j.location),
           _hay: [j.title, j.company, j.location, j.description, ...(j.tags || [])].join(" ").toLowerCase(),
+          _tech: matchTech([j.title, j.description, ...(j.tags || [])].join(" ")),
         }));
+        // Per-key counts; "*python" = jobs matching Python or any of its libraries.
+        stackCounts = new Map();
+        for (const j of jobs) {
+          j._tech.forEach((k) => stackCounts.set(k, (stackCounts.get(k) || 0) + 1));
+          for (const s of stacks) {
+            if (stackKeys(s).some((k) => j._tech.has(k))) stackCounts.set(`*${s.id}`, (stackCounts.get(`*${s.id}`) || 0) + 1);
+          }
+        }
+        const known = new Set(stacks.flatMap(stackKeys));
+        selected = new Set((initial.get("stack") || "").split(",").filter((k) => known.has(k)));
+        $("tech-section").hidden = !stacks.length;
         const cityCounts = countBy(jobs.flatMap((j) => j._locs));
         locations = cityCounts.slice(0, 5);
         $("s-jobs").textContent = fmt(jobs.length);
