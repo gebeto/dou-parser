@@ -24,6 +24,16 @@ A fast, searchable list of every vacancy on the [DOU DefTech job board](https://
 2. **Build**: [`build.js`](build.js) puts the search page ([`ui.html`](ui.html)) and `jobs.json` into the `dist/` folder.
 3. **Publish**: a [GitHub Actions workflow](.github/workflows/pages.yml) runs both steps and uploads `dist/` to GitHub Pages.
 
+## Ranking
+
+`cv_tags.json` is a list of CV skill tags. At build time [`src/rank.js`](src/rank.js) checks each job's title and description for these tags (whole words only, case-insensitive) and adds `score` and `tags` to every job in `dist/jobs.json`. Each matched tag is worth 1 point, and a tag found in the title is worth 2. The page lists the best matches first.
+
+```bash
+npm run rank       # print the top 20 jobs from jobs.json (npm run rank -- 50 for more)
+```
+
+If `cv_tags.json` is missing, the build still runs and the jobs are left unranked.
+
 ## Requirements
 
 - [Node.js](https://nodejs.org/) 20 or newer (22 recommended)

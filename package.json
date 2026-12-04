@@ -9,6 +9,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "parse": "node src/parse.js",
+    "rank": "node src/rank.js",
     "build": "node src/build.js",
     "serve": "npx serve dist"
   },

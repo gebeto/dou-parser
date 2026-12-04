@@ -259,6 +259,16 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
+    .score {
+      float: right;
+      margin-left: 12px;
+      height: 20px;
+      font-size: 11px;
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    .tags { color: var(--muted); font-size: 11px; margin-top: 6px; }
+    .tags span { color: var(--accent-ink); }
     .empty { color: var(--muted); padding: 48px 16px; text-align: center; }
 
     /* Footer */
@@ -302,7 +312,7 @@
         <div class="label">Snapshot · refreshed daily</div>
         <h1>Defence-tech jobs in <em>Ukraine</em></h1>
         <p>
-          Every vacancy from deftech.dou.ua in one searchable list. Press
+          Every vacancy from deftech.dou.ua in one searchable list, sorted by CV tag match. Press
           <kbd class="kbd static">/</kbd> to search,
           <kbd class="kbd static">0</kbd>–<kbd class="kbd static">5</kbd> to filter by city.
         </p>
@@ -415,6 +425,7 @@
         ? found
             .map(
               (j) => `<li>
+                ${j.score ? `<span class="kbd static score" title="CV match score">▲ ${j.score}</span>` : ""}
                 <a class="title" href="${escapeHtml(j.link)}" target="_blank" rel="noopener">${highlight(j.title, terms)}</a>
                 <div class="meta">${[
                   j.company && `<span class="co">${highlight(j.company, terms)}</span>`,
@@ -424,6 +435,7 @@
                   .filter(Boolean)
                   .join(" · ")}</div>
                 ${j.description ? `<div class="desc">${highlight(j.description, terms)}</div>` : ""}
+                ${j.tags?.length ? `<div class="tags"># ${j.tags.map((t) => `<span>${highlight(t, terms)}</span>`).join(", ")}</div>` : ""}
               </li>`
             )
             .join("")
@@ -503,7 +515,7 @@
         jobs = data.map((j) => ({
           ...j,
           _locs: splitLoc(j.location),
-          _hay: [j.title, j.company, j.location, j.description].join(" ").toLowerCase(),
+          _hay: [j.title, j.company, j.location, j.description, ...(j.tags || [])].join(" ").toLowerCase(),
         }));
         const cityCounts = countBy(jobs.flatMap((j) => j._locs));
         locations = cityCounts.slice(0, 5);
